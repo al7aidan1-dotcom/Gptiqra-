@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>IQRA — Читай Коран</title>
+    <meta name="theme-color" content="#07140d">
+    <meta name="description" content="IQRA — чтение Корана, изучение аятов и прослушивание чтения известных чтецов.">
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Montserrat', 'Cormorant Garamond', sans-serif;
+            background: #040d09; color: #e5c878;
+            height: 100%; min-height: 100dvh; width: 100%; overflow: hidden; user-select: none;
+        }
+
+        /* ===== ЗАСТАВКА ===== */
+        #splash-screen {
+            position: fixed; inset: 0;
+            background: radial-gradient(ellipse at center, #113821 0%, #082112 45%, #030d07 100%);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 10000; transition: opacity 1s ease, visibility 1s ease;
+            animation: splashGlow 2.5s ease-in-out infinite alternate;
+        }
+        @keyframes splashGlow {
+            0% { box-shadow: inset 0 0 130px rgba(212,175,55,0.1); }
+            100% { box-shadow: inset 0 0 240px rgba(212,175,55,0.24), inset 0 0 500px rgba(212,175,55,0.08); }
+        }
+        #splash-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        .splash-content { text-align: center; animation: splashBlur 3s ease-out forwards; padding: 0 20px; }
+        @keyframes splashBlur {
+            0% { filter: blur(14px); opacity: 0; transform: scale(0.92); }
+            35% { filter: blur(4px); opacity: 0.75; transform: scale(0.98); }
+            100% { filter: blur(0px); opacity: 1; transform: scale(1); }
+        }
+        .splash-salam { font-family: 'Amiri', serif; font-size: clamp(1.55rem, 5.2vw, 2.8rem); color: #f0d78c; font-weight: 700; line-height: 1.65; margin-bottom: .35em; text-shadow: 0 0 22px rgba(229,200,120,.5); white-space: nowrap; }
+        .bismillah-arabic {
+            font-family: 'Amiri', serif; font-size: clamp(1.35rem, 4.3vw, 2.2rem); font-weight: 700;
+            color: #e5c878; text-shadow: 0 0 20px rgba(229,200,120,0.55), 0 0 60px rgba(229,200,120,0.3), 0 0 120px rgba(229,200,120,0.15);
+            line-height: 1.5; margin-bottom: 1.5em; direction: rtl;
+        }
+        .bismillah-russian {
+            font-family: 'Cormorant Garamond', serif; font-size: clamp(1.1rem, 3vw, 1.7rem); font-weight: 600;
+            color: #f0d78c; text-shadow: 0 0 15px rgba(212,175,55,0.45); letter-spacing: 0.05em; margin-bottom: 2.2em; direction: ltr;
+        }
+
+        /* Анатомическое сердце */
+        .heart-container { position: relative; width: 132px; height: 132px; margin: 0 auto 10px; filter: drop-shadow(0 0 16px rgba(201,42,42,.22)); }
+        .heart-outline, .heart-fill-clip { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+        .heart-outline svg { width: 100%; height: 100%; fill: rgba(229,200,120,0.06); stroke: rgba(229,200,120,0.55); stroke-width: 1.3; filter: drop-shadow(0 0 10px rgba(229,200,120,0.35)); }
+        .heart-fill-clip { clip-path: inset(100% 0 0 0); transition: clip-path 0.1s linear; }
+        .heart-fill-clip svg { width: 100%; height: 100%; fill: #c92a2a; filter: drop-shadow(0 0 14px rgba(201,42,42,0.85)) drop-shadow(0 0 32px rgba(201,42,42,0.45)); }
+        .load-percent { font-family: 'Cormorant Garamond', serif; font-size: 1rem; color: #e5c878; text-shadow: 0 0 10px rgba(229,200,120,0.4); letter-spacing: 0.05em; }
+
+        /* ===== ГЛАВНЫЙ ЭКРАН ===== */
+        #main-screen { position: fixed; inset: 0; display: flex; flex-direction: column; z-index: 1; opacity: 0; visibility: hidden; transition: opacity 0.9s ease, visibility 0.9s ease; background: #050e1a; overflow: hidden; }
+        #main-screen.visible { opacity: 1; visibility: visible; }
+        .bg-scene { position: absolute; inset: 0; z-index: 0; background: linear-gradient(180deg, #1b3b5c 0%, #10263e 28%, #091726 55%, #06120d 82%, #040b08 100%); }
+        .bg-waves-pattern { position: absolute; inset: 0; z-index: 1; opacity: 0.5; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 120'%3E%3Cpath d='M0 40 Q30 10 60 40 T120 40 T180 40 T240 40' fill='none' stroke='%23d4af37' stroke-width='0.8' opacity='0.4'/%3E%3Cpath d='M0 65 Q30 35 60 65 T120 65 T180 65 T240 65' fill='none' stroke='%23d4af37' stroke-width='0.6' opacity='0.28'/%3E%3Cpath d='M0 90 Q30 60 60 90 T120 90 T180 90 T240 90' fill='none' stroke='%231f5f8b' stroke-width='0.9' opacity='0.4'/%3E%3C/svg%3E"); background-size: 240px 120px; background-repeat: repeat; pointer-events: none; }
+        .masjid-backdrop { position: absolute; top: 0; left: 0; width: 100%; height: 62%; z-index: 2; pointer-events: none; display: flex; justify-content: center; align-items: flex-end; overflow: hidden; }
+        .masjid-backdrop img { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; filter: saturate(.82) contrast(1.08) brightness(.78); }
+        .bg-overlay { position: absolute; inset: 0; z-index: 3; background: radial-gradient(ellipse at 50% 35%, rgba(8,20,34,0.03) 0%, rgba(5,13,24,0.6) 68%), linear-gradient(180deg, rgba(4,11,18,0.08) 0%, rgba(4,14,10,0.8) 55%, #040c08 100%); pointer-events: none; }
+
+        .top-bar { position: relative; z-index: 20; display: flex; justify-content: space-between; align-items: center; padding: 18px 20px 8px; }
+        .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+        .brand-book { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 0 10px rgba(229,200,120,0.35)); }
+        .brand-title { font-family: 'Cormorant Garamond', serif; font-size: 1.9rem; font-weight: 600; color: #e5c878; letter-spacing: 0.14em; text-shadow: 0 0 18px rgba(229,200,120,0.35); line-height: 1; }
+        .menu-btn { width: 44px; height: 44px; border-radius: 12px; background: rgba(10,24,34,0.78); border: 1px solid rgba(229,200,120,0.4); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; cursor: pointer; transition: border-color 0.25s, box-shadow 0.25s, transform 0.15s; box-shadow: 0 4px 18px rgba(0,0,0,0.35); }
+        .menu-btn:active { transform: scale(0.94); }
+        .menu-btn span { display: block; width: 20px; height: 2px; background: #e5c878; border-radius: 2px; transition: transform 0.3s, opacity 0.3s; }
+        .menu-btn.active span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+        .menu-btn.active span:nth-child(2) { opacity: 0; }
+        .menu-btn.active span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+        .settings-menu { position: absolute; top: 68px; right: 20px; width: 210px; background: rgba(8,22,17,0.97); backdrop-filter: blur(16px); border: 1px solid rgba(229,200,120,0.3); border-radius: 14px; padding: 12px 16px; z-index: 100; box-shadow: 0 14px 40px rgba(0,0,0,0.7); opacity: 0; visibility: hidden; transform: translateY(-8px) scale(0.97); transition: all 0.25s ease; }
+        .settings-menu.open { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+        .settings-menu h4 { font-family: 'Cormorant Garamond', serif; font-size: 1rem; letter-spacing: 0.08em; color: #e5c878; padding-bottom: 8px; margin-bottom: 6px; border-bottom: 1px solid rgba(229,200,120,0.2); }
+        .settings-menu a { display: block; padding: 8px 0; color: rgba(240,215,140,0.85); text-decoration: none; font-size: 0.9rem; transition: color 0.2s, padding-left 0.2s; }
+        .settings-menu a:hover { color: #fff; padding-left: 5px; }
+
+        .main-content { position: relative; z-index: 10; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 18px 16px; max-width: 520px; width: 100%; margin: 0 auto; overflow-y: auto; }
+        .greeting-arabic { font-family: 'Amiri', serif; font-size: clamp(1.15rem, 3.8vw, 1.6rem); font-weight: 700; color: #e5c878; text-align: center; direction: rtl; line-height: 1.7; margin-bottom: 14px; text-shadow: 0 0 18px rgba(229,200,120,0.45), 0 2px 10px rgba(0,0,0,0.8); opacity: 0.95; }
+
+        .hadith-card { width: 100%; background: linear-gradient(135deg, rgba(16,42,29,0.9) 0%, rgba(11,32,21,0.95) 100%); backdrop-filter: blur(10px); border: 1px solid rgba(229,200,120,0.3); border-radius: 16px; padding: 14px 18px 13px 24px; position: relative; box-shadow: 0 10px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06); margin-bottom: 14px; overflow: hidden; text-align: center; }
+        .hadith-card::before { content: ''; position: absolute; left: 10px; top: 14px; bottom: 14px; width: 3.5px; border-radius: 4px; background: linear-gradient(180deg, #f3dc96 0%, #c9a23f 100%); box-shadow: 0 0 12px rgba(229,200,120,0.5); }
+        .hadith-arabic { font-family: 'Amiri', serif; font-size: clamp(.98rem, 2.9vw, 1.18rem); font-weight: 700; color: #e5c878; direction: rtl; line-height: 1.7; margin-bottom: 8px; text-shadow: 0 0 14px rgba(229,200,120,0.3); }
+        .hadith-text { font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 600; font-size: clamp(.88rem, 2.8vw, 1.05rem); line-height: 1.35; color: #f4f1e6; margin-bottom: 10px; }
+        .hadith-source { font-family: 'Cormorant Garamond', serif; font-size: 0.78rem; color: #d4af37; letter-spacing: 0.03em; opacity: 0.92; }
+
+        .ayat-card { width: 100%; background: linear-gradient(135deg, rgba(10,30,45,0.85) 0%, rgba(6,20,30,0.9) 100%); border: 1px solid rgba(100,160,220,0.25); border-radius: 16px; padding: 16px 20px; margin-bottom: 14px; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+        .ayat-label { font-family: 'Cormorant Garamond', serif; font-size: 0.85rem; color: rgba(180,200,230,0.75); letter-spacing: 0.1em; margin-bottom: 8px; text-transform: uppercase; }
+        .ayat-arabic { font-family: 'Amiri', serif; font-size: clamp(1rem, 3vw, 1.3rem); color: #e5c878; direction: rtl; line-height: 1.7; margin-bottom: 6px; }
+        .ayat-text { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: clamp(0.9rem, 2.8vw, 1.1rem); color: #d8e0ec; line-height: 1.5; margin-bottom: 6px; }
+        .ayat-ref { font-family: 'Cormorant Garamond', serif; font-size: 0.82rem; color: rgba(180,200,230,0.7); }
+
+        .start-btn { width: 100%; border: none; border-radius: 999px; padding: 15px 22px; background: linear-gradient(90deg, #e7cb82 0%, #d4af48 52%, #bfa046 100%); color: #1b1708; font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; margin-bottom: 16px; box-shadow: 0 8px 26px rgba(212,175,55,0.28), inset 0 1px 1px rgba(255,255,255,0.55); transition: transform 0.15s ease, box-shadow 0.25s ease; }
+        .start-btn:active { transform: scale(0.98); }
+        .start-btn .btn-icon { position: absolute; left: 22px; font-size: 1.25rem; }
+        .start-btn .btn-arrow { position: absolute; right: 22px; font-size: 1.25rem; font-weight: 600; }
+
+        .quick-grid { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 8px; }
+        .quick-card { background: linear-gradient(180deg, rgba(15,43,29,0.85) 0%, rgba(10,29,19,0.92) 100%); border: 1px solid rgba(229,200,120,0.18); border-radius: 14px; padding: 12px 6px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s; box-shadow: 0 6px 16px rgba(0,0,0,0.35); }
+        .quick-card:active { transform: scale(0.95); border-color: rgba(229,200,120,0.5); }
+        .quick-icon { font-size: 1.5rem; line-height: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.5)); }
+        .quick-label { font-size: 0.7rem; font-weight: 500; color: #d9d2be; text-align: center; line-height: 1.25; }
+
+        .bottom-nav { position: relative; z-index: 20; background: rgba(5,14,10,0.97); border-top: 1px solid rgba(229,200,120,0.14); display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 4px calc(10px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 25px rgba(0,0,0,0.5); }
+        .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: rgba(200,195,175,0.6); font-size: 0.68rem; font-weight: 500; padding: 4px 0; transition: color 0.2s, transform 0.15s; cursor: pointer; background: none; border: none; font-family: 'Montserrat', sans-serif; }
+        .nav-item.active { color: #e5c878; }
+        .nav-item:active { transform: scale(0.94); }
+        .nav-icon { font-size: 1.25rem; line-height: 1; }
+        .nav-item.active .nav-icon { filter: drop-shadow(0 0 8px rgba(229,200,120,0.65)); }
+
+        /* ===== ОБЩИЕ ЭКРАНЫ ===== */
+        .screen { position: fixed; inset: 0; z-index: 500; background: #050e0a; display: none; flex-direction: column; overflow: hidden; }
+        .screen.open { display: flex; }
+        .screen-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; background: rgba(8,20,15,0.98); border-bottom: 1px solid rgba(229,200,120,0.2); flex-shrink: 0; }
+        .screen-header h2 { font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; font-weight: 600; color: #e5c878; }
+        .screen-close { background: none; border: 1px solid rgba(229,200,120,0.4); border-radius: 8px; color: #e5c878; font-size: 1.2rem; width: 36px; height: 36px; cursor: pointer; }
+
+        /* ===== КОРАН ===== */
+        .quran-book-layout { flex: 1; display: flex; overflow: hidden; min-height: 0; }
+        .quran-page { flex: 1; padding: 24px 20px; overflow-y: auto; background: linear-gradient(145deg, #0f1f15 0%, #0a1610 100%); border-right: 1px solid rgba(229,200,120,0.15); }
+        .surah-title-area { text-align: center; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid rgba(229,200,120,0.15); }
+        .surah-number { font-family: 'Cormorant Garamond', serif; font-size: 0.85rem; color: rgba(229,200,120,0.6); letter-spacing: 0.15em; margin-bottom: 8px; }
+        .surah-name-arabic { font-family: 'Amiri', serif; font-size: 2rem; font-weight: 700; color: #e5c878; direction: rtl; margin-bottom: 4px; text-shadow: 0 0 20px rgba(229,200,120,0.35); }
+        .surah-name-russian { font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; color: #f0d78c; }
+        .ayah-list { display: flex; flex-direction: column; gap: 12px; }
+        .ayah-item { padding: 14px 16px; background: rgba(255,255,255,0.02); border: 1px solid rgba(229,200,120,0.1); border-radius: 12px; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+        .ayah-item:active { background: rgba(229,200,120,0.06); border-color: rgba(229,200,120,0.35); }
+        .ayah-arabic { font-family: 'Amiri', serif; font-size: 1.25rem; color: #e5c878; direction: rtl; line-height: 1.9; margin-bottom: 6px; }
+        .ayah-translation { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 0.95rem; color: #c8d0dc; line-height: 1.5; }
+        .ayah-number-badge { display: inline-block; background: rgba(229,200,120,0.15); color: #e5c878; font-size: 0.7rem; padding: 2px 8px; border-radius: 99px; margin-bottom: 6px; }
+
+        .surah-sidebar { width: 190px; background: rgba(8,20,15,0.98); border-left: 1px solid rgba(229,200,120,0.15); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; }
+        .surah-sidebar-header { padding: 12px 14px; font-family: 'Cormorant Garamond', serif; font-size: 0.9rem; color: rgba(229,200,120,0.7); letter-spacing: 0.08em; border-bottom: 1px solid rgba(229,200,120,0.12); text-align: center; }
+        .surah-list { flex: 1; overflow-y: auto; padding: 6px; }
+        .surah-list-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; cursor: pointer; transition: background 0.2s; margin-bottom: 2px; }
+        .surah-list-item:hover { background: rgba(229,200,120,0.08); }
+        .surah-list-item.active { background: rgba(229,200,120,0.14); border: 1px solid rgba(229,200,120,0.25); }
+        .surah-list-num { font-family: 'Cormorant Garamond', serif; font-size: 0.75rem; color: rgba(229,200,120,0.6); width: 22px; text-align: center; flex-shrink: 0; }
+        .surah-list-name { font-family: 'Cormorant Garamond', serif; font-size: 0.82rem; color: #d9d2be; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* ===== МОДАЛЬНОЕ ОКНО АЯТА ===== */
+        #ayah-modal { position: fixed; inset: 0; z-index: 600; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; padding: 20px; }
+        #ayah-modal.open { display: flex; }
+        .ayah-modal-card { width: 100%; max-width: 420px; background: linear-gradient(145deg, #12241a 0%, #0b1a12 100%); border: 1px solid rgba(229,200,120,0.35); border-radius: 18px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,0.8); }
+        .ayah-modal-arabic { font-family: 'Amiri', serif; font-size: 1.3rem; color: #e5c878; direction: rtl; line-height: 1.9; margin-bottom: 10px; }
+        .ayah-modal-translation { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 1rem; color: #c8d0dc; line-height: 1.5; margin-bottom: 16px; }
+        .ayah-modal-actions { display: flex; flex-direction: column; gap: 10px; }
+        .ayah-modal-btn { padding: 12px; border-radius: 10px; border: 1px solid rgba(229,200,120,0.3); background: rgba(229,200,120,0.08); color: #e5c878; font-family: 'Cormorant Garamond', serif; font-size: 1rem; cursor: pointer; transition: background 0.2s; }
+        .ayah-modal-btn:active { background: rgba(229,200,120,0.2); }
+        .ayah-modal-btn.primary { background: linear-gradient(90deg, #e7cb82, #d4af48); color: #1b1708; border: none; font-weight: 700; }
+
+        /* ===== ЧТЕЦЫ ===== */
+        .reciter-list { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; }
+        .reciter-item { padding: 14px 18px; background: rgba(15,43,29,0.6); border: 1px solid rgba(229,200,120,0.15); border-radius: 12px; font-family: 'Cormorant Garamond', serif; font-size: 1.05rem; color: #e8dcc0; cursor: pointer; transition: border-color 0.2s, background 0.2s; display: flex; align-items: center; justify-content: space-between; }
+        .reciter-item:active { background: rgba(229,200,120,0.1); border-color: rgba(229,200,120,0.4); }
+        .reciter-player { position: sticky; top: 0; z-index: 2; background: #09170f; border: 1px solid rgba(229,200,120,.25); border-radius: 12px; padding: 12px; }
+        .reciter-now { color: #e5c878; font-size: .86rem; margin-bottom: 8px; }
+        .reciter-item .play-icon { font-size: 1.1rem; color: #e5c878; opacity: 0.7; }
+
+        /* ===== ЗАУЧИВАНИЕ ===== */
+        .memorize-content { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+        .memorize-section { background: rgba(15,43,29,0.5); border: 1px solid rgba(229,200,120,0.15); border-radius: 14px; padding: 16px; }
+        .memorize-section label { display: block; font-family: 'Cormorant Garamond', serif; font-size: 0.9rem; color: rgba(229,200,120,0.8); margin-bottom: 8px; letter-spacing: 0.04em; }
+        .memorize-select, .memorize-input { width: 100%; padding: 12px 14px; background: rgba(0,0,0,0.4); border: 1px solid rgba(229,200,120,0.25); border-radius: 10px; color: #e8dcc0; font-family: 'Cormorant Garamond', serif; font-size: 1rem; outline: none; appearance: none; -webkit-appearance: none; }
+        .memorize-select option { background: #0b1a12; color: #e8dcc0; }
+        .range-row { display: flex; gap: 12px; }
+        .range-row > div { flex: 1; }
+        .memorize-actions { display: flex; gap: 10px; margin-top: 8px; }
+        .memorize-btn { flex: 1; padding: 13px; border-radius: 10px; border: none; font-family: 'Cormorant Garamond', serif; font-size: 1rem; font-weight: 700; cursor: pointer; transition: transform 0.15s, opacity 0.2s; }
+        .memorize-btn:active { transform: scale(0.97); }
+        .memorize-btn.primary { background: linear-gradient(90deg, #e7cb82, #d4af48); color: #1b1708; }
+        .memorize-btn.secondary { background: rgba(229,200,120,0.1); color: #e5c878; border: 1px solid rgba(229,200,120,0.3); }
+
+        .memorize-display { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; min-height: 180px; }
+        .memorize-ayah-arabic { font-family: 'Amiri', serif; font-size: clamp(1.5rem, 5vw, 2.2rem); color: #e5c878; direction: rtl; line-height: 2; text-align: center; transition: filter 0.4s ease, opacity 0.4s ease; }
+        .memorize-ayah-arabic.blurred { filter: blur(8px); opacity: 0.25; }
+        .memorize-ayah-arabic.hidden { opacity: 0; filter: blur(14px); }
+        .memorize-ayah-translation { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: clamp(0.95rem, 2.8vw, 1.15rem); color: #c8d0dc; text-align: center; margin-top: 12px; transition: filter 0.4s ease, opacity 0.4s ease; }
+        .memorize-ayah-translation.blurred { filter: blur(6px); opacity: 0.2; }
+        .memorize-ayah-translation.hidden { opacity: 0; filter: blur(12px); }
+        .memorize-controls { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 10px 20px 20px; flex-wrap: wrap; }
+        .memorize-ctrl-btn { background: rgba(229,200,120,0.1); border: 1px solid rgba(229,200,120,0.3); color: #e5c878; border-radius: 50%; width: 46px; height: 46px; font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s, transform 0.15s; }
+        .memorize-ctrl-btn:active { transform: scale(0.92); background: rgba(229,200,120,0.25); }
+        .memorize-counter { font-family: 'Cormorant Garamond', serif; font-size: 0.95rem; color: rgba(229,200,120,0.8); }
+
+        /* ===== 40 ХАДИСОВ ===== */
+        .hadith40-content { flex: 1; overflow-y: auto; padding: 16px 20px 30px; }
+        .hadith40-section-title { font-family: 'Cormorant Garamond', serif; font-size: 1.05rem; color: #d4af37; letter-spacing: 0.08em; margin: 20px 0 10px; padding-bottom: 6px; border-bottom: 1px solid rgba(229,200,120,0.15); }
+        .hadith40-item { background: rgba(15,43,29,0.5); border: 1px solid rgba(229,200,120,0.12); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; transition: border-color 0.2s; }
+        .hadith40-item:active { border-color: rgba(229,200,120,0.4); }
+        .hadith40-item .num { font-family: 'Cormorant Garamond', serif; font-size: 0.75rem; color: rgba(229,200,120,0.6); margin-bottom: 4px; }
+        .hadith40-item .arabic { font-family: 'Amiri', serif; font-size: 1.1rem; color: #e5c878; direction: rtl; line-height: 1.7; margin-bottom: 4px; }
+        .hadith-note { margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(229,200,120,.1); color: rgba(229,220,192,.72); font: .82rem/1.45 'Montserrat',sans-serif; }
+        .hadith40-item .russian { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 0.92rem; color: #d8d0c0; line-height: 1.45; }
+
+        /* ===== ПРОГРЕСС ===== */
+        .progress-content { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+        .stat-card { background: rgba(15,43,29,0.55); border: 1px solid rgba(229,200,120,0.18); border-radius: 14px; padding: 18px 20px; }
+        .stat-card h3 { font-family: 'Cormorant Garamond', serif; font-size: 1rem; color: rgba(229,200,120,0.8); letter-spacing: 0.06em; margin-bottom: 12px; font-weight: 600; }
+        .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(229,200,120,0.08); font-family: 'Cormorant Garamond', serif; font-size: 0.95rem; color: #d8d0c0; }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-value { color: #e5c878; font-weight: 700; font-size: 1.05rem; }
+        .progress-bar-bg { width: 100%; height: 10px; background: rgba(229,200,120,0.1); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+        .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #e7cb82, #d4af48); border-radius: 99px; transition: width 0.5s ease; }
+
+        /* ===== ПРОФИЛЬ ===== */
+        .profile-content { flex: 1; overflow-y: auto; padding: 24px 20px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+        .profile-avatar { width: 90px; height: 90px; border-radius: 50%; background: linear-gradient(145deg, #1a3a2a, #0f2a1a); border: 2px solid rgba(229,200,120,0.4); display: flex; align-items: center; justify-content: center; font-size: 2.5rem; box-shadow: 0 0 30px rgba(229,200,120,0.15); }
+        .profile-name { font-family: 'Cormorant Garamond', serif; font-size: 1.4rem; color: #e5c878; font-weight: 600; }
+        .profile-sub { font-family: 'Cormorant Garamond', serif; font-size: 0.9rem; color: rgba(229,200,120,0.6); }
+        .profile-stats { width: 100%; max-width: 400px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .profile-stat-box { background: rgba(15,43,29,0.55); border: 1px solid rgba(229,200,120,0.15); border-radius: 14px; padding: 16px; text-align: center; }
+        .profile-stat-box .num { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; color: #e5c878; font-weight: 700; }
+        .profile-stat-box .label { font-family: 'Cormorant Garamond', serif; font-size: 0.8rem; color: rgba(229,200,120,0.65); margin-top: 4px; }
+
+        .main-content::-webkit-scrollbar, .quran-page::-webkit-scrollbar, .surah-list::-webkit-scrollbar, .reciter-list::-webkit-scrollbar, .memorize-content::-webkit-scrollbar, .hadith40-content::-webkit-scrollbar, .progress-content::-webkit-scrollbar, .profile-content::-webkit-scrollbar { width: 0px; }
+
+        @media (max-width: 360px) {
+            .quick-label { font-size: 0.62rem; }
+            .brand-title { font-size: 1.6rem; }
+            .surah-sidebar { width: 150px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== ЗАСТАВКА ===== -->
+    <div id="splash-screen">
+        <div class="splash-content">
+            <div class="splash-salam" lang="ar" dir="rtl">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ</div>
+            <div class="bismillah-arabic" lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+            <div class="heart-container" aria-label="Загрузка приложения">
+                <div class="heart-outline" aria-hidden="true">
+                    <svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+                        <defs><linearGradient id="heartMetal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f3d9a0"/><stop offset="1" stop-color="#8d6734"/></linearGradient></defs>
+                        <path d="M78 139 C64 126 22 96 18 65 C14 35 37 18 57 25 C68 29 75 40 79 50 C84 34 99 20 116 24 C139 29 148 53 138 77 C127 103 96 127 78 139Z" fill="#301719" stroke="url(#heartMetal)" stroke-width="3"/>
+                        <path d="M77 53 C68 39 61 24 65 12 C69 2 82 5 86 17 L91 39 M91 42 C101 27 111 15 120 18 C130 21 125 36 118 46" fill="none" stroke="#b94b4b" stroke-width="9" stroke-linecap="round"/>
+                        <path d="M78 56 C62 67 54 87 61 105 C67 121 83 126 96 115 C109 103 112 83 100 66 C94 58 86 54 78 56Z" fill="#8f202b" stroke="#e06b68" stroke-width="2"/>
+                        <path d="M77 62 C70 80 74 101 89 114 M99 66 C108 82 104 100 94 111" fill="none" stroke="#f18a7e" stroke-width="3" opacity=".8"/>
+                        <path d="M62 65 C47 58 39 68 42 82 M111 61 C127 55 133 68 126 82" fill="none" stroke="#d65b57" stroke-width="7" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="heart-fill-clip" id="heart-fill-clip" aria-hidden="true">
+                    <svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M78 139 C64 126 22 96 18 65 C14 35 37 18 57 25 C68 29 75 40 79 50 C84 34 99 20 116 24 C139 29 148 53 138 77 C127 103 96 127 78 139Z" fill="#d71932" stroke="#ff7777" stroke-width="3"/>
+                        <path d="M77 53 C68 39 61 24 65 12 C69 2 82 5 86 17 L91 39 M91 42 C101 27 111 15 120 18 C130 21 125 36 118 46" fill="none" stroke="#ef4b55" stroke-width="9" stroke-linecap="round"/>
+                        <path d="M62 65 C47 58 39 68 42 82 M111 61 C127 55 133 68 126 82" fill="none" stroke="#ff6c70" stroke-width="7" stroke-linecap="round"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="load-percent" id="load-percent">0%</div>
+        </div>
+    </div>
+
+    <!-- ===== ГЛАВНЫЙ ЭКРАН ===== -->
+    <div id="main-screen">
+        <div class="bg-scene">
+            <div class="bg-waves-pattern"></div>
+            <div class="masjid-backdrop" role="img" aria-label="Фотография мечети Аль-Масджид ан-Набави">
+                <img src="https://images.unsplash.com/photo-1564769625905-50e93615e769?auto=format&fit=crop&w=1800&q=85" alt="Мечеть в вечернем освещении" loading="eager">
+            </div>
+            <div class="bg-overlay"></div>
+        </div>
+
+        <header class="top-bar">
+            <a href="#" class="brand" onclick="return false;">
+                <span class="brand-book">
+                    <svg viewBox="0 0 36 36" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M4 8.5C4 7.67 4.67 7 5.5 7H14.5C16.43 7 18 8.57 18 10.5V28.5C18 27.12 16.88 26 15.5 26H5.5C4.67 26 4 25.33 4 24.5V8.5Z" fill="#e8eef5" stroke="#c9a544" stroke-width="1.2"/>
+                        <path d="M32 8.5C32 7.67 31.33 7 30.5 7H21.5C19.57 7 18 8.57 18 10.5V28.5C18 27.12 19.12 26 20.5 26H30.5C31.33 26 32 25.33 32 24.5V8.5Z" fill="#dce5ef" stroke="#c9a544" stroke-width="1.2"/>
+                        <line x1="18" y1="10" x2="18" y2="28.5" stroke="#8c6f22" stroke-width="1.4"/>
+                        <line x1="8" y1="13" x2="14" y2="13" stroke="#8a99ad" stroke-width="1"/><line x1="8" y1="17" x2="14" y2="17" stroke="#8a99ad" stroke-width="1"/>
+                        <line x1="22" y1="13" x2="28" y2="13" stroke="#8a99ad" stroke-width="1"/><line x1="22" y1="17" x2="28" y2="17" stroke="#8a99ad" stroke-width="1"/>
+                    </svg>
+                </span>
+                <span class="brand-title">IQRA</span>
+            </a>
+            <button class="menu-btn" id="menu-btn" aria-label="Меню настроек"><span></span><span></span><span></span></button>
+        </header>
+
+        <div class="settings-menu" id="settings-menu">
+            <h4>Настройки</h4>
+            <a href="#" onclick="return false;">Уведомления</a>
+            <a href="#" onclick="return false;">Оформление</a>
+            <a href="#" onclick="return false;">Язык / Language</a>
+            <a href="#" onclick="return false;">О приложении</a>
+        </div>
+
+        <main class="main-content">
+            <div class="greeting-arabic">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللهِ وَبَرَكَاتُهُ</div>
+
+            <section class="hadith-card">
+                <div class="hadith-arabic">خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ</div>
+                <div class="hadith-text">«Лучший из вас — тот, кто обучается Корану и обучает ему других»</div>
+                <div class="hadith-source">Сахих аль-Бухари, № 5027</div>
+            </section>
+
+            <section class="ayat-card" id="ayat-card">
+                <div class="ayat-label">Аят дня</div>
+                <div class="ayat-arabic" id="ayat-arabic">…</div>
+                <div class="ayat-text" id="ayat-text">…</div>
+                <div class="ayat-ref" id="ayat-ref">…</div>
+            </section>
+
+            <button class="start-btn" type="button" id="start-reading-btn">
+                <span class="btn-icon">📖</span><span>Начать чтение</span><span class="btn-arrow">›</span>
+            </button>
+
+            <section class="quick-grid">
+                <div class="quick-card" data-quick="memorize"><span class="quick-icon">🎓</span><span class="quick-label">Заучивание</span></div>
+                <div class="quick-card" data-quick="favorites"><span class="quick-icon">⭐</span><span class="quick-label">Избранные</span></div>
+                <div class="quick-card" data-quick="hadith40"><span class="quick-icon">📜</span><span class="quick-label">40 хадисов<br>имама Ан-Навави</span></div>
+            </section>
+        </main>
+
+        <nav class="bottom-nav">
+            <button class="nav-item active" data-nav="home"><span class="nav-icon">🏠</span><span>Главная</span></button>
+            <button class="nav-item" data-nav="quran"><span class="nav-icon">📖</span><span>Коран</span></button>
+            <button class="nav-item" data-nav="reciters"><span class="nav-icon">🎧</span><span>Чтецы</span></button>
+            <button class="nav-item" data-nav="progress"><span class="nav-icon">📊</span><span>Прогресс</span></button>
+            <button class="nav-item" data-nav="profile"><span class="nav-icon">👤</span><span>Профиль</span></button>
+        </nav>
+    </div>
+
+    <!-- ===== ЭКРАН КОРАНА ===== -->
+    <div id="quran-screen" class="screen">
+        <div class="screen-header">
+            <h2>📖 Коран</h2>
+            <button class="screen-close" id="quran-close-btn">✕</button>
+        </div>
+        <div class="quran-book-layout">
+            <div class="quran-page" id="quran-page">
+                <div class="surah-title-area">
+                    <div class="surah-number" id="surah-number">Сура № 1</div>
+                    <div class="surah-name-arabic" id="surah-name-arabic">الفاتحة</div>
+                    <div class="surah-name-russian" id="surah-name-russian">Аль-Фатиха</div>
+                </div>
+                <div class="ayah-list" id="ayah-list"></div>
+            </div>
+            <div class="surah-sidebar">
+                <div class="surah-sidebar-header">Суры (114)</div>
+                <div class="surah-list" id="surah-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно аята -->
+    <div id="ayah-modal">
+        <div class="ayah-modal-card">
+            <div class="ayah-modal-arabic" id="modal-ayah-arabic"></div>
+            <div class="ayah-modal-translation" id="modal-ayah-translation"></div>
+            <div class="ayah-modal-actions">
+                <button class="ayah-modal-btn primary" id="modal-add-favorite">⭐ Добавить в избранное</button>
+                <button class="ayah-modal-btn" id="modal-close">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ЭКРАН ЧТЕЦОВ ===== -->
+    <div id="reciters-screen" class="screen">
+        <div class="screen-header">
+            <h2>Чтецы Корана</h2>
+            <button class="screen-close" id="reciters-close-btn">✕</button>
+        </div>
+        <div class="reciter-list" id="reciter-list"></div>
+    </div>
+
+    <!-- ===== ЭКРАН ЗАУЧИВАНИЯ ===== -->
+    <div id="memorize-screen" class="screen">
+        <div class="screen-header">
+            <h2>Заучивание</h2>
+            <button class="screen-close" id="memorize-close-btn">✕</button>
+        </div>
+        <div class="memorize-content" id="memorize-setup">
+            <div class="memorize-section">
+                <label>Выберите суру</label>
+                <select class="memorize-select" id="memorize-surah-select"></select>
+            </div>
+            <div class="memorize-section">
+                <label>Диапазон аятов</label>
+                <div class="range-row">
+                    <div><label>От аята</label><input type="number" class="memorize-input" id="memorize-from" min="1" value="1"></div>
+                    <div><label>До аята</label><input type="number" class="memorize-input" id="memorize-to" min="1" value="7"></div>
+                </div>
+            </div>
+            <div class="memorize-section">
+                <label>Количество повторений</label>
+                <select class="memorize-select" id="memorize-repeat">
+                    <option value="1">1 раз</option><option value="3">3 раза</option><option value="5">5 раз</option><option value="7">7 раз</option><option value="10">10 раз</option>
+                </select>
+            </div>
+            <div class="memorize-section">
+                <label>Режим отображения</label>
+                <select class="memorize-select" id="memorize-mode">
+                    <option value="show">Показать</option><option value="blur">Размыть</option><option value="hide">Скрыть</option>
+                </select>
+            </div>
+            <div class="memorize-section">
+                <label>Чтец для аудио</label>
+                <select class="memorize-select" id="memorize-reciter"></select>
+            </div>
+            <div class="memorize-actions">
+                <button class="memorize-btn primary" id="memorize-start">Начать заучивание</button>
+            </div>
+        </div>
+        <div class="memorize-display" id="memorize-display" style="display:none;">
+            <div class="memorize-ayah-arabic" id="memorize-ayah-arabic"></div>
+            <div class="memorize-ayah-translation" id="memorize-ayah-translation"></div>
+            <div class="memorize-counter" id="memorize-counter"></div>
+        </div>
+        <div class="memorize-controls" id="memorize-controls" style="display:none;">
+            <button class="memorize-ctrl-btn" id="memorize-prev">◀</button>
+            <button class="memorize-ctrl-btn" id="memorize-play">▶</button>
+            <button class="memorize-ctrl-btn" id="memorize-next">▶</button>
+            <button class="memorize-ctrl-btn" id="memorize-toggle" title="Показать/скрыть">👁</button>
+        </div>
+    </div>
+
+    <!-- ===== ЭКРАН 40 ХАДИСОВ ===== -->
+    <div id="hadith40-screen" class="screen">
+        <div class="screen-header">
+            <h2>40 хадисов имама Ан-Навави</h2>
+            <button class="screen-close" id="hadith40-close-btn">✕</button>
+        </div>
+        <div class="hadith40-content" id="hadith40-content"></div>
+    </div>
+
+    <!-- ===== ЭКРАН ПРОГРЕССА ===== -->
+    <div id="progress-screen" class="screen">
+        <div class="screen-header">
+            <h2>Прогресс</h2>
+            <button class="screen-close" id="progress-close-btn">✕</button>
+        </div>
+        <div class="progress-content" id="progress-content"></div>
+    </div>
+
+    <!-- ===== ЭКРАН ПРОФИЛЯ ===== -->
+    <div id="profile-screen" class="screen">
+        <div class="screen-header">
+            <h2>Профиль</h2>
+            <button class="screen-close" id="profile-close-btn">✕</button>
+        </div>
+        <div class="profile-content">
+            <div class="profile-avatar">👤</div>
+            <div class="profile-name">Пользователь IQRA</div>
+            <div class="profile-sub">Изучающий Коран</div>
+            <div class="profile-stats">
+                <div class="profile-stat-box"><div class="num" id="profile-ayahs">0</div><div class="label">Аятов заучено</div></div>
+                <div class="profile-stat-box"><div class="num" id="profile-surahs">0</div><div class="label">Сур начато</div></div>
+                <div class="profile-stat-box"><div class="num" id="profile-time">0м</div><div class="label">Время в приложении</div></div>
+                <div class="profile-stat-box"><div class="num" id="profile-percent">0%</div><div class="label">Общий прогресс</div></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // ===== ЗАСТАВКА =====
+            const splash = document.getElementById('splash-screen');
+            const mainScreen = document.getElementById('main-screen');
+            const heartClip = document.getElementById('heart-fill-clip');
+            const loadPercent = document.getElementById('load-percent');
+            const menuBtn = document.getElementById('menu-btn');
+            const settingsMenu = document.getElementById('settings-menu');
+
+            const totalDuration = 4200, intervalTime = 30, step = 100 / (totalDuration / intervalTime);
+            let progress = 0;
+            const heartTimer = setInterval(function () {
+                progress += step;
+                if (progress >= 100) {
+                    progress = 100; clearInterval(heartTimer);
+                    setTimeout(function () { splash.classList.add('hidden'); mainScreen.classList.add('visible'); }, 320);
+                }
+                heartClip.style.clipPath = 'inset(' + (100 - progress) + '% 0 0 0)';
+                loadPercent.textContent = Math.round(progress) + '%';
+            }, intervalTime);
+
+            // Меню
+            settingsMenu.querySelectorAll('a').forEach(function (link, index) { link.addEventListener('click', function (e) { e.preventDefault(); const messages = ['Уведомления: настройка уведомлений пока не подключена.', 'Оформление: используется тёмная зелёно-золотая тема.', 'Язык приложения: русский.', 'IQRA — приложение для чтения и изучения Корана.']; alert(messages[index] || ''); }); });
+            menuBtn.addEventListener('click', function (e) { e.stopPropagation(); menuBtn.classList.toggle('active'); settingsMenu.classList.toggle('open'); });
+            document.addEventListener('click', function (e) { if (!settingsMenu.contains(e.target) && !menuBtn.contains(e.target)) { menuBtn.classList.remove('active'); settingsMenu.classList.remove('open'); } });
+
+            // ===== АЯТ ДНЯ =====
+            async function fetchAyatOfDay() {
+                try {
+                    const res = await fetch('https://api.alquran.cloud/v1/ayah/random/ru.kuliev');
+                    const json = await res.json();
+                    if (json.code === 200 && json.data) {
+                        const d = json.data;
+                        document.getElementById('ayat-arabic').textContent = d.text;
+                        document.getElementById('ayat-text').textContent = '«' + (d.translation || '') + '»';
+                        document.getElementById('ayat-ref').textContent = (d.surah ? d.surah.englishName : 'Сура') + ', аят ' + d.numberInSurah;
+                        localStorage.setItem('ayatOfDay', JSON.stringify({ data: d, ts: Date.now() }));
+                    }
+                } catch (e) {
+                    document.getElementById('ayat-arabic').textContent = 'إِنَّ مَعَ الْعُسْرِ يُسْرًا';
+                    document.getElementById('ayat-text').textContent = '«Поистине, с тягостью — облегчение!»';
+                    document.getElementById('ayat-ref').textContent = 'Сура Аш-Шарх, аят 6';
+                }
+            }
+            function loadAyatOfDay() {
+                const cached = localStorage.getItem('ayatOfDay');
+                if (cached) {
+                    try {
+                        const p = JSON.parse(cached);
+                        if ((Date.now() - p.ts) < 86400000) {
+                            const d = p.data;
+                            document.getElementById('ayat-arabic').textContent = d.text;
+                            document.getElementById('ayat-text').textContent = '«' + (d.translation || '') + '»';
+                            document.getElementById('ayat-ref').textContent = (d.surah ? d.surah.englishName : 'Сура') + ', аят ' + d.numberInSurah;
+                            return;
+                        }
+                    } catch (e) {}
+                }
+                fetchAyatOfDay();
+            }
+            loadAyatOfDay();
+
+            // ===== ОБЩИЕ ФУНКЦИИ ДЛЯ ЭКРАНОВ =====
+            function openScreen(id) { document.getElementById(id).classList.add('open'); }
+            function closeAllScreens() {
+                ['quran-screen','reciters-screen','memorize-screen','hadith40-screen','progress-screen','profile-screen'].forEach(function(id) {
+                    document.getElementById(id).classList.remove('open');
+                });
+                document.getElementById('ayah-modal').classList.remove('open');
+            }
+
+            // ===== КОРАН =====
+            const quranScreen = document.getElementById('quran-screen');
+            const surahListEl = document.getElementById('surah-list');
+            const ayahListEl = document.getElementById('ayah-list');
+            const surahNumberEl = document.getElementById('surah-number');
+            const surahNameArabicEl = document.getElementById('surah-name-arabic');
+            const surahNameRussianEl = document.getElementById('surah-name-russian');
+            const SURAH_RU = ["Открывающая", "Корова", "Семейство Имрана", "Женщины", "Трапеза", "Скот", "Преграды", "Трофеи", "Покаяние", "Йунус", "Худ", "Йусуф", "Гром", "Ибрахим", "Аль-Хиджр", "Пчёлы", "Ночное путешествие", "Пещера", "Марйам", "Та Ха", "Пророки", "Паломничество", "Верующие", "Свет", "Различение", "Поэты", "Муравьи", "Рассказ", "Паук", "Римляне", "Лукман", "Земной поклон", "Союзники", "Саба", "Творец", "Йа Син", "Выстроившиеся в ряды", "Сад", "Толпы", "Прощающий", "Разъяснены", "Совет", "Украшения", "Дым", "Коленопреклонённые", "Пески", "Мухаммад", "Победа", "Комнаты", "Каф", "Рассеивающие", "Гора", "Звезда", "Луна", "Милостивый", "Событие", "Железо", "Препирательство", "Собрание", "Испытуемая", "Ряды", "Пятница", "Лицемеры", "Взаимное обманывание", "Развод", "Запрещение", "Власть", "Письменная трость", "Неизбежное", "Ступени", "Нух", "Джинны", "Закутавшийся", "Завернувшийся", "Воскресение", "Человек", "Посланные", "Весть", "Вырывающие", "Нахмурился", "Скручивание", "Раскалывание", "Обвешивающие", "Разверзлось", "Созвездия", "Ночной путник", "Всевышний", "Покрывающее", "Заря", "Город", "Солнце", "Ночь", "Утро", "Раскрытие", "Смоковница", "Сгусток", "Предопределение", "Ясное знамение", "Землетрясение", "Скачущие", "Поражение", "Страсть к умножению", "Послеполуденное время", "Пересмешник", "Слон", "Курайшиты", "Мелкая помощь", "Изобилие", "Неверующие", "Помощь", "Пальмовые волокна", "Искренность", "Рассвет", "Люди"];
+            let allSurahs = [], currentSurahNum = 1;
+
+            async function fetchAllSurahs() {
+                try {
+                    const res = await fetch('https://api.alquran.cloud/v1/surah', { signal: AbortSignal.timeout(15000) });
+                    const json = await res.json();
+                    if (json.code === 200 && json.data) {
+                        allSurahs = json.data;
+                        renderSurahList();
+                        loadSurah(1);
+                    }
+                } catch (e) {
+                    allSurahs = [
+                        { number: 1, name: 'سورة الفاتحة', englishName: 'Al-Fatihah', englishNameTranslation: 'Открывающая' },
+                        { number: 2, name: 'سورة البقرة', englishName: 'Al-Baqarah', englishNameTranslation: 'Корова' },
+                        { number: 112, name: 'سورة الإخلاص', englishName: 'Al-Ikhlas', englishNameTranslation: 'Искренность' },
+                        { number: 113, name: 'سورة الفلق', englishName: 'Al-Falaq', englishNameTranslation: 'Рассвет' },
+                        { number: 114, name: 'سورة الناس', englishName: 'An-Nas', englishNameTranslation: 'Люди' }
+                    ];
+                    renderSurahList(); loadSurah(1);
+                }
+            }
+            function renderSurahList() {
+                surahListEl.innerHTML = '';
+                allSurahs.forEach(function (s) {
+                    const item = document.createElement('div');
+                    item.className = 'surah-list-item' + (s.number === currentSurahNum ? ' active' : '');
+                    item.dataset.num = s.number;
+                    item.innerHTML = '<span class="surah-list-num">' + s.number + '</span><span class="surah-list-name">' + (SURAH_RU[s.number - 1] || s.englishNameTranslation || s.englishName || '') + '</span>';
+                    item.addEventListener('click', function () {
+                        loadSurah(parseInt(this.dataset.num));
+                        document.querySelectorAll('.surah-list-item').forEach(function (el) { el.classList.remove('active'); });
+                        this.classList.add('active');
+                    });
+                    surahListEl.appendChild(item);
+                });
+            }
+            async function loadSurah(surahNum) {
+                currentSurahNum = surahNum;
+                const meta = allSurahs.find(function (s) { return s.number === surahNum; });
+                if (meta) { surahNumberEl.textContent = 'Сура № ' + meta.number; surahNameArabicEl.textContent = meta.name; surahNameRussianEl.textContent = SURAH_RU[meta.number - 1] || meta.englishNameTranslation || meta.englishName; }
+                ayahListEl.innerHTML = '<div style="text-align:center;padding:30px;color:rgba(229,200,120,0.6);">Загрузка аятов...</div>';
+                try {
+                    const res = await fetch('https://api.alquran.cloud/v1/surah/' + surahNum + '/editions/quran-uthmani,ru.kuliev');
+                    const json = await res.json();
+                    if (json.code === 200 && json.data) renderAyahs(json.data[0].ayahs, json.data[1].ayahs);
+                } catch (e) { ayahListEl.innerHTML = '<div style="text-align:center;padding:30px;color:#c92a2a;">Ошибка загрузки. Проверьте интернет.</div>'; }
+            }
+            function renderAyahs(arabicAyahs, russianAyahs) {
+                ayahListEl.innerHTML = '';
+                arabicAyahs.forEach(function (a, idx) {
+                    const russian = russianAyahs[idx] ? russianAyahs[idx].text : '';
+                    const item = document.createElement('div');
+                    item.className = 'ayah-item';
+                    item.innerHTML = '<div class="ayah-number-badge">Аят ' + a.numberInSurah + '</div><div class="ayah-arabic">' + a.text + '</div><div class="ayah-translation">' + (russian ? '«' + russian + '»' : '') + '</div>';
+                    item.addEventListener('click', function () { openAyahModal(a.text, russian, currentSurahNum, a.numberInSurah); });
+                    ayahListEl.appendChild(item);
+                });
+            }
+
+            // Модалка аята
+            const ayahModal = document.getElementById('ayah-modal');
+            const modalAyahArabic = document.getElementById('modal-ayah-arabic');
+            const modalAyahTranslation = document.getElementById('modal-ayah-translation');
+            const modalAddFavorite = document.getElementById('modal-add-favorite');
+            const modalClose = document.getElementById('modal-close');
+            let selectedAyah = null;
+            function openAyahModal(arabic, russian, surahNum, ayahNum) { selectedAyah = { arabic: arabic, russian: russian || '', surah: surahNum || currentSurahNum, ayah: ayahNum || 0 }; modalAyahArabic.textContent = arabic; modalAyahTranslation.textContent = russian ? '«' + russian + '»' : ''; ayahModal.classList.add('open'); }
+            modalClose.addEventListener('click', function () { ayahModal.classList.remove('open'); });
+            ayahModal.addEventListener('click', function (e) { if (e.target === ayahModal) ayahModal.classList.remove('open'); });
+            modalAddFavorite.addEventListener('click', function () { if (!selectedAyah) return; const favs = JSON.parse(localStorage.getItem('iqra_favorites') || '[]'); const key = selectedAyah.surah + ':' + selectedAyah.ayah; if (!favs.some(x => x.surah + ':' + x.ayah === key)) favs.push(selectedAyah); localStorage.setItem('iqra_favorites', JSON.stringify(favs)); this.textContent = '✓ Сохранено'; setTimeout(() => { modalAddFavorite.textContent = '⭐ Добавить в избранное'; }, 1000); });
+
+            // ===== ЧТЕЦЫ =====
+            const RECITERS = [
+                { name: 'Шейх Ясир ад-Даусари', id: 'ar.yasseraldosari' },
+                { name: 'Шейх Салман аль-Утайби', id: 'ar.salmanalutaybi' },
+                { name: 'Шейх Мухаммад аль-Ухайдан', id: 'ar.muhammadalouhaidan' },
+                { name: 'Мишари Рашид аль-Афаси', id: 'ar.alafasy' },
+                { name: 'Абдур-Рахман ас-Судайс', id: 'ar.abdurrahmaansudais' },
+                { name: 'Сауд аш-Шурайм', id: 'ar.saoodshuraym' },
+                { name: 'Махир аль-Муайкли', id: 'ar.mahermuaiqly' },
+                { name: 'Ахмад аль-Аджми', id: 'ar.ahmedajamy' },
+                { name: 'Хани ар-Рифаи', id: 'ar.hanirifai' },
+                { name: 'Абдул-Басит Абдус-Самад', id: 'ar.abdulbasitmurattal' },
+                { name: 'Махмуд Халиль аль-Хусари', id: 'ar.husary' },
+                { name: 'Мухаммад Сиддик аль-Миншави', id: 'ar.minshawi' },
+                { name: 'Али Абдур-Рахман аль-Хузайфи', id: 'ar.hudhaify' },
+                { name: 'Фарис Аббад', id: 'ar.faresabbad' },
+                { name: 'Насер аль-Катами', id: 'ar.nasserqatami' },
+                { name: 'Абдуллах аль-Джухани', id: 'ar.abdullahbasfar' },
+                { name: 'Идрис Абкар', id: 'ar.idrisabkar' },
+                { name: 'Салах аль-Будайр', id: 'ar.salahalbudair' },
+                { name: 'Халид аль-Гамди', id: 'ar.khaledghamdi' },
+                { name: 'Абдул-Валид аль-Аркани', id: 'ar.abdulwalialarkani' }
+            ];
+            const reciterListEl = document.getElementById('reciter-list');
+            let reciterAudio = null;
+            const reciterPlayer = document.createElement('div'); reciterPlayer.className = 'reciter-player';
+            reciterPlayer.innerHTML = '<div class="reciter-now" id="reciter-now">Выберите чтеца для прослушивания суры Аль-Фатиха</div><audio id="reciter-audio" controls preload="none" style="width:100%"></audio>';
+            reciterListEl.appendChild(reciterPlayer);
+            const reciterAudioEl = reciterPlayer.querySelector('audio');
+            RECITERS.forEach(function (r) {
+                const item = document.createElement('button'); item.type = 'button'; item.className = 'reciter-item';
+                item.innerHTML = '<span>' + r.name + '</span><span class="play-icon">▶</span>';
+                item.addEventListener('click', async function () {
+                    const now = document.getElementById('reciter-now'); now.textContent = 'Загрузка: ' + r.name + '…';
+                    const url = 'https://cdn.islamic.network/quran/audio-surah/128/' + r.id + '/' + currentSurahNum + '.mp3';
+                    reciterAudioEl.src = url; reciterAudioEl.load();
+                    try { await reciterAudioEl.play(); now.textContent = r.name + ' — сура ' + currentSurahNum; }
+                    catch (err) { now.textContent = 'Не удалось запустить аудио. Проверьте соединение или выберите другого чтеца.'; }
+                });
+                reciterListEl.appendChild(item);
+            });
+
+            // ===== ЗАУЧИВАНИЕ =====
+            const memorizeSurahSelect = document.getElementById('memorize-surah-select');
+            const memorizeReciterSelect = document.getElementById('memorize-reciter');
+            const memorizeSetup = document.getElementById('memorize-setup');
+            const memorizeDisplay = document.getElementById('memorize-display');
+            const memorizeControls = document.getElementById('memorize-controls');
+            const memorizeAyahArabic = document.getElementById('memorize-ayah-arabic');
+            const memorizeAyahTranslation = document.getElementById('memorize-ayah-translation');
+            const memorizeCounter = document.getElementById('memorize-counter');
+            let memorizeData = [], memorizeIndex = 0, memorizeRepeatCount = 0, memorizeMaxRepeat = 1, memorizeMode = 'show';
+            let memorizeAudio = null;
+
+            async function initMemorize() {
+                if (allSurahs.length === 0) await fetchAllSurahs();
+                memorizeSurahSelect.innerHTML = '';
+                allSurahs.forEach(function (s) {
+                    const opt = document.createElement('option');
+                    opt.value = s.number; opt.textContent = s.number + '. ' + (SURAH_RU[s.number - 1] || s.englishNameTranslation || s.englishName);
+                    memorizeSurahSelect.appendChild(opt);
+                });
+                memorizeReciterSelect.innerHTML = '';
+                RECITERS.forEach(function (r) {
+                    const opt = document.createElement('option');
+                    opt.value = r.id; opt.textContent = r.name;
+                    memorizeReciterSelect.appendChild(opt);
+                });
+            }
+
+            document.getElementById('memorize-start').addEventListener('click', async function () {
+                const surahNum = parseInt(memorizeSurahSelect.value);
+                const from = parseInt(document.getElementById('memorize-from').value) || 1;
+                const to = parseInt(document.getElementById('memorize-to').value) || 1;
+                memorizeMaxRepeat = parseInt(document.getElementById('memorize-repeat').value) || 1;
+                memorizeMode = document.getElementById('memorize-mode').value;
+                const reciterId = memorizeReciterSelect.value;
+                memorizeRepeatCount = 0; memorizeIndex = 0;
+
+                try {
+                    const res = await fetch('https://api.alquran.cloud/v1/surah/' + surahNum + '/editions/quran-uthmani,ru.kuliev');
+                    const json = await res.json();
+                    if (json.code === 200 && json.data) {
+                        const arabic = json.data[0].ayahs, russian = json.data[1].ayahs;
+                        memorizeData = [];
+                        for (let i = from - 1; i <= Math.min(to - 1, arabic.length - 1); i++) {
+                            memorizeData.push({ arabic: arabic[i].text, russian: russian[i] ? russian[i].text : '', number: arabic[i].numberInSurah, globalNum: arabic[i].number });
+                        }
+                        if (memorizeData.length === 0) { alert('Неверный диапазон аятов'); return; }
+                        memorizeSetup.style.display = 'none';
+                        memorizeDisplay.style.display = 'flex';
+                        memorizeControls.style.display = 'flex';
+                        showMemorizeAyah();
+                    }
+                } catch (e) { alert('Ошибка загрузки аятов'); }
+            });
+
+            function showMemorizeAyah() {
+                if (memorizeIndex >= memorizeData.length) {
+                    memorizeAyahArabic.textContent = '✅ Заучивание завершено!';
+                    memorizeAyahTranslation.textContent = '';
+                    memorizeCounter.textContent = '';
+                    memorizeControls.style.display = 'none';
+                    return;
+                }
+                const ayah = memorizeData[memorizeIndex];
+                memorizeAyahArabic.textContent = ayah.arabic;
+                memorizeAyahTranslation.textContent = ayah.russian ? '«' + ayah.russian + '»' : '';
+                memorizeCounter.textContent = 'Аят ' + ayah.number + ' • Повтор ' + (memorizeRepeatCount + 1) + ' из ' + memorizeMaxRepeat;
+
+                memorizeAyahArabic.classList.remove('blurred', 'hidden');
+                memorizeAyahTranslation.classList.remove('blurred', 'hidden');
+                if (memorizeMode === 'blur') {
+                    memorizeAyahArabic.classList.add('blurred');
+                    memorizeAyahTranslation.classList.add('blurred');
+                } else if (memorizeMode === 'hide') {
+                    memorizeAyahArabic.classList.add('hidden');
+                    memorizeAyahTranslation.classList.add('hidden');
+                }
+            }
+
+            document.getElementById('memorize-prev').addEventListener('click', function () {
+                if (memorizeIndex > 0) { memorizeIndex--; memorizeRepeatCount = 0; showMemorizeAyah(); }
+            });
+            document.getElementById('memorize-next').addEventListener('click', function () {
+                memorizeRepeatCount++;
+                if (memorizeRepeatCount >= memorizeMaxRepeat) { memorizeRepeatCount = 0; memorizeIndex++; }
+                showMemorizeAyah();
+            });
+            document.getElementById('memorize-toggle').addEventListener('click', function () {
+                memorizeAyahArabic.classList.toggle('hidden');
+                memorizeAyahTranslation.classList.toggle('hidden');
+            });
+            document.getElementById('memorize-play').addEventListener('click', function () {
+                if (memorizeIndex >= memorizeData.length) return;
+                const ayah = memorizeData[memorizeIndex];
+                const reciterId = memorizeReciterSelect.value;
+                const url = 'https://cdn.islamic.network/quran/audio/128/' + reciterId + '/' + ayah.globalNum + '.mp3';
+                if (memorizeAudio) { memorizeAudio.pause(); memorizeAudio = null; }
+                memorizeAudio = new Audio(url);
+                memorizeAudio.play().catch(function () {});
+            });
+
+            // ===== 40 ХАДИСОВ =====
+            const HADITH40 = [
+                { section: 'Основы веры и поклонения', items: [
+                    { num: 1, arabic: 'إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ', russian: '«Поистине, дела оцениваются по намерениям»' },
+                    { num: 2, arabic: 'بُنِيَ الْإِسْلَامُ عَلَى خَمْسٍ', russian: '«Ислам построен на пяти столпах»' },
+                    { num: 3, arabic: 'الْإِسْلَامُ أَنْ تَشْهَدَ أَنْ لَا إِلَهَ إِلَّا اللَّهُ', russian: '«Ислам — это свидетельство, что нет божества, кроме Аллаха...»' }
+                ]},
+                { section: 'Нравственность и воспитание', items: [
+                    { num: 4, arabic: 'لَا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لِأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ', russian: '«Не уверует никто из вас, пока не полюбит для брата своего того, что любит для себя»' },
+                    { num: 5, arabic: 'مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ', russian: '«Кто верует в Аллаха и Последний день, пусть говорит благое или молчит»' },
+                    { num: 6, arabic: 'الْحَلَالُ بَيِّنٌ وَالْحَرَامُ بَيِّنٌ', russian: '«Дозволенное очевидно и запретное очевидно»' }
+                ]},
+                { section: 'Искренность и богобоязненность', items: [
+                    { num: 7, arabic: 'الدِّينُ النَّصِيحَةُ', russian: '«Религия — это искренность»' },
+                    { num: 8, arabic: 'أُمِرْتُ أَنْ أُقَاتِلَ النَّاسَ حَتَّى يَشْهَدُوا', russian: '«Мне велено сражаться с людьми, пока они не засвидетельствуют...»' },
+                    { num: 9, arabic: 'مَا نَهَيْتُكُمْ عَنْهُ فَاجْتَنِبُوهُ', russian: '«Что я запретил вам — избегайте, а что повелел — делайте по мере сил»' }
+                ]},
+                { section: 'Благие нравы и праведность', items: [
+                    { num: 10, arabic: 'إِنَّ اللَّهَ طَيِّبٌ لَا يَقْبَلُ إِلَّا طَيِّبًا', russian: '«Поистине, Аллах Благой и не принимает ничего, кроме благого»' },
+                    { num: 11, arabic: 'دَعْ مَا يَرِيبُكَ إِلَى مَا لَا يَرِيبُكَ', russian: '«Оставь то, что вызывает у тебя сомнение, и обратись к тому, что не вызывает сомнений»' },
+                    { num: 12, arabic: 'مِنْ حُسْنِ إِسْلَامِ الْمَرْءِ تَرْكُهُ مَا لَا يَعْنِيهِ', russian: '«Из совершенства Ислама человека — оставление того, что его не касается»' }
+                ]},
+                { section: 'Взаимоотношения и справедливость', items: [
+                    { num: 13, arabic: 'لَا يَحِلُّ لِمُسْلِمٍ أَنْ يَظْلِمَ مُسْلِمًا', russian: '«Не дозволено мусульманину притеснять мусульманина»' },
+                    { num: 14, arabic: 'لَا يَحِلُّ دَمُ امْرِئٍ مُسْلِمٍ إِلَّا بِثَلَاثٍ', russian: '«Не дозволена кровь мусульманина, кроме как в трёх случаях...»' },
+                    { num: 15, arabic: 'مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيُكْرِمْ ضَيْفَهُ', russian: '«Кто верует в Аллаха и Последний день, пусть почитает гостя»' }
+                ]},
+                { section: 'Поминание Аллаха и молитва', items: [
+                    { num: 16, arabic: 'لَا تَغْضَبْ', russian: '«Не гневайся»' },
+                    { num: 17, arabic: 'إِنَّ اللَّهَ كَتَبَ الْإِحْسَانَ عَلَى كُلِّ شَيْءٍ', russian: '«Поистине, Аллах предписал совершать добро по отношению ко всему»' },
+                    { num: 18, arabic: 'اتَّقِ اللَّهَ حَيْثُمَا كُنْتَ', russian: '«Бойся Аллаха, где бы ты ни был»' }
+                ]},
+                { section: 'Сунна и намерение', items: [
+                    { num: 19, arabic: 'احْفَظِ اللَّهَ يَحْفَظْكَ', russian: '«Соблюдай (заповеди) Аллаха, и Он будет соблюдать тебя»' },
+                    { num: 20, arabic: 'إِذَا لَمْ تَسْتَحِ فَاصْنَعْ مَا شِئْتَ', russian: '«Если ты не стыдишься, то делай, что хочешь»' }
+                ]},
+                { section: 'Вера и её степени', items: [
+                    { num: 21, arabic: 'قُلْ آمَنْتُ بِاللَّهِ ثُمَّ اسْتَقِمْ', russian: '«Скажи: "Я уверовал в Аллаха", а затем будь стойким»' },
+                    { num: 22, arabic: 'أَرَأَيْتَ إِذَا صَلَّيْتُ الْمَكْتُوبَاتِ', russian: '«Как ты думаешь, если я буду совершать обязательные молитвы...»' }
+                ]},
+                { section: 'Благочестие и грех', items: [
+                    { num: 23, arabic: 'الْبِرُّ حُسْنُ الْخُلُقِ', russian: '«Благочестие — это благонравие»' },
+                    { num: 24, arabic: 'يَا عِبَادِي إِنِّي حَرَّمْتُ الظُّلْمَ عَلَى نَفْسِي', russian: '«О рабы Мои, поистине, Я запретил несправедливость для Себя...»' }
+                ]},
+                { section: 'Милость и прощение', items: [
+                    { num: 25, arabic: 'إِنَّ اللَّهَ تَجَاوَزَ لِي عَنْ أُمَّتِي', russian: '«Поистине, Аллах простил моей общине то, что внушили им их души...»' },
+                    { num: 26, arabic: 'كُلُّ سُلَامَى مِنَ النَّاسِ عَلَيْهِ صَدَقَةٌ', russian: '«За каждый сустав человека — милостыня»' }
+                ]},
+                { section: 'Права и обязанности', items: [
+                    { num: 27, arabic: 'إِنَّ اللَّهَ كَتَبَ الْإِحْسَانَ عَلَى كُلِّ شَيْءٍ', russian: '«Поистине, Аллах предписал добро ко всему»' },
+                    { num: 28, arabic: 'أَوْصَانِي رَبِّي بِتِسْعٍ', russian: '«Мой Господь заповедал мне девять вещей»' }
+                ]},
+                { section: 'Сердце и его очищение', items: [
+                    { num: 29, arabic: 'إِنَّ اللَّهَ لَا يَنْظُرُ إِلَى صُوَرِكُمْ', russian: '«Поистине, Аллах не смотрит на ваши тела и облик...»' },
+                    { num: 30, arabic: 'إِنَّ اللَّهَ فَرَضَ فَرَائِضَ فَلَا تُضَيِّعُوهَا', russian: '«Поистине, Аллах установил обязанности, не пренебрегайте ими...»' }
+                ]},
+                { section: 'Судьба и упование', items: [
+                    { num: 31, arabic: 'ازْهَدْ فِي الدُّنْيَا يُحِبَّكَ اللَّهُ', russian: '«Отрешись от мирского — и Аллах полюбит тебя...»' },
+                    { num: 32, arabic: 'لَا ضَرَرَ وَلَا ضِرَارَ', russian: '«Нет причинения вреда и нет причинения вреда в ответ»' }
+                ]},
+                { section: 'Справедливость и свидетельство', items: [
+                    { num: 33, arabic: 'لَوْ يُعْطَى النَّاسُ بِدَعْوَاهُمْ', russian: '«Если бы людям давали по их притязаниям...»' },
+                    { num: 34, arabic: 'مَنْ رَأَى مِنْكُمْ مُنْكَرًا فَلْيُغَيِّرْهُ بِيَدِهِ', russian: '«Кто из вас увидит порицаемое, пусть изменит это рукой...»' }
+                ]},
+                { section: 'Братство и взаимопомощь', items: [
+                    { num: 35, arabic: 'الْمُسْلِمُ أَخُو الْمُسْلِمِ لَا يَظْلِمُهُ', russian: '«Мусульманин — брат мусульманину, он не притесняет его...»' },
+                    { num: 36, arabic: 'مَنْ نَفَّسَ عَنْ مُؤْمِنٍ كُرْبَةً', russian: '«Кто облегчит верующему одну из тягот...»' }
+                ]},
+                { section: 'Любовь и милосердие', items: [
+                    { num: 37, arabic: 'إِنَّ اللَّهَ كَتَبَ الْإِحْسَانَ عَلَى كُلِّ شَيْءٍ', russian: '«Поистине, Аллах предписал добро ко всему»' },
+                    { num: 38, arabic: 'مَنْ عَادَى لِي وَلِيًّا فَقَدْ آذَنْتُهُ بِالْحَرْبِ', russian: '«Кто враждует с Моим приближённым, тому Я объявляю войну...»' }
+                ]},
+                { section: 'Покаяние и прощение', items: [
+                    { num: 39, arabic: 'إِنَّ اللَّهَ تَجَاوَزَ لِي عَنْ أُمَّتِي الْخَطَأَ وَالنِّسْيَانَ', russian: '«Поистине, Аллах простил моей общине ошибки и забывчивость...»' },
+                    { num: 40, arabic: 'يَا ابْنَ آدَمَ إِنَّكَ مَا دَعَوْتَنِي وَرَجَوْتَنِي غَفَرْتُ لَكَ', russian: '«О сын Адама, пока ты взываешь ко Мне и надеешься на Меня, Я прощаю тебе...»' }
+                ]}
+            ];
+
+            const hadith40Content = document.getElementById('hadith40-content');
+            HADITH40.forEach(function (sec) {
+                const title = document.createElement('div');
+                title.className = 'hadith40-section-title';
+                title.textContent = sec.section;
+                hadith40Content.appendChild(title);
+                sec.items.forEach(function (h) {
+                    const item = document.createElement('div');
+                    item.className = 'hadith40-item';
+                    item.innerHTML = '<div class="num">Хадис ' + h.num + ' из 40</div><div class="arabic">' + h.arabic + '</div><div class="russian">' + h.russian + '</div><div class="hadith-note">Пояснение: этот хадис следует изучать вместе с полным текстом и разъяснениями учёных; приведённая здесь фраза — краткая смысловая выдержка, а не полный текст хадиса.</div>'; 
+                    hadith40Content.appendChild(item);
+                });
+            });
+
+
+            function showFavorites() {
+                let panel = document.getElementById('favorites-screen');
+                if (!panel) {
+                    panel = document.createElement('div'); panel.id = 'favorites-screen'; panel.className = 'screen open';
+                    panel.innerHTML = '<div class="screen-header"><h2>⭐ Избранные аяты</h2><button class="screen-close" type="button" id="favorites-close">✕</button></div><div class="hadith40-content" id="favorites-content"></div>';
+                    document.body.appendChild(panel);
+                    panel.querySelector('#favorites-close').addEventListener('click', function () { panel.classList.remove('open'); });
+                } else panel.classList.add('open');
+                const list = panel.querySelector('#favorites-content'); const favs = JSON.parse(localStorage.getItem('iqra_favorites') || '[]');
+                list.innerHTML = favs.length ? '' : '<p style="text-align:center;color:#c8d0dc;padding:28px">Пока нет сохранённых аятов. Откройте аят в Коране и нажмите «Добавить в избранное».</p>';
+                favs.forEach(function (f) { const card = document.createElement('div'); card.className = 'hadith40-item'; const a = document.createElement('div'); a.className = 'arabic'; a.textContent = f.arabic; const t = document.createElement('div'); t.className = 'russian'; t.textContent = f.russian; const meta = document.createElement('div'); meta.className = 'num'; meta.textContent = 'Сура ' + f.surah + ', аят ' + f.ayah; const del = document.createElement('button'); del.className = 'ayah-modal-btn'; del.textContent = 'Убрать из избранного'; del.addEventListener('click', function () { const next = JSON.parse(localStorage.getItem('iqra_favorites') || '[]').filter(x => !(x.surah === f.surah && x.ayah === f.ayah)); localStorage.setItem('iqra_favorites', JSON.stringify(next)); showFavorites(); }); card.append(meta, a, t, del); list.appendChild(card); });
+            }
+
+            // ===== ПРОГРЕСС И ПРОФИЛЬ =====
+            function updateStats() {
+                const memorized = parseInt(localStorage.getItem('iqra_memorized') || '0');
+                const timeSpent = parseInt(localStorage.getItem('iqra_time') || '0');
+                const percent = Math.min(100, Math.round((memorized / 6236) * 100));
+                document.getElementById('profile-ayahs').textContent = memorized;
+                document.getElementById('profile-surahs').textContent = Math.min(114, Math.floor(memorized / 20));
+                document.getElementById('profile-time').textContent = timeSpent + 'м';
+                document.getElementById('profile-percent').textContent = percent + '%';
+
+                const pc = document.getElementById('progress-content');
+                pc.innerHTML =
+                    '<div class="stat-card"><h3>📊 Общая статистика</h3>' +
+                    '<div class="stat-row"><span>Заучено аятов</span><span class="stat-value">' + memorized + '</span></div>' +
+                    '<div class="stat-row"><span>Всего аятов в Коране</span><span class="stat-value">6236</span></div>' +
+                    '<div class="stat-row"><span>Процент заучивания</span><span class="stat-value">' + percent + '%</span></div>' +
+                    '<div class="progress-bar-bg"><div class="progress-bar-fill" style="width:' + percent + '%"></div></div></div>' +
+                    '<div class="stat-card"><h3>⏱ Время в приложении</h3>' +
+                    '<div class="stat-row"><span>Проведено времени</span><span class="stat-value">' + timeSpent + ' мин</span></div>' +
+                    '<div class="stat-row"><span>Попыток заучивания</span><span class="stat-value">' + parseInt(localStorage.getItem('iqra_attempts') || '0') + '</span></div></div>' +
+                    '<div class="stat-card"><h3>🏆 Достижения</h3>' +
+                    '<div class="stat-row"><span>Первый аят</span><span class="stat-value">' + (memorized > 0 ? '✅' : '—') + '</span></div>' +
+                    '<div class="stat-row"><span>10 аятов</span><span class="stat-value">' + (memorized >= 10 ? '✅' : '—') + '</span></div>' +
+                    '<div class="stat-row"><span>Сура Аль-Фатиха</span><span class="stat-value">' + (memorized >= 7 ? '✅' : '—') + '</span></div></div>';
+            }
+
+            // ===== НАВИГАЦИЯ =====
+            document.querySelectorAll('.nav-item').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const nav = this.dataset.nav;
+                    document.querySelectorAll('.nav-item').forEach(function (b) { b.classList.remove('active'); });
+                    this.classList.add('active');
+                    closeAllScreens();
+
+                    if (nav === 'home') { /* главный экран уже виден */ }
+                    else if (nav === 'quran') { openScreen('quran-screen'); if (allSurahs.length === 0) fetchAllSurahs(); }
+                    else if (nav === 'reciters') { openScreen('reciters-screen'); }
+                    else if (nav === 'progress') { updateStats(); openScreen('progress-screen'); }
+                    else if (nav === 'profile') { updateStats(); openScreen('profile-screen'); }
+                });
+            });
+
+            // Кнопки быстрого доступа
+            document.querySelectorAll('.quick-card').forEach(function (card) {
+                card.addEventListener('click', async function () {
+                    const action = this.dataset.quick;
+                    closeAllScreens();
+                    if (action === 'memorize') { await initMemorize(); openScreen('memorize-screen'); }
+                    else if (action === 'hadith40') { openScreen('hadith40-screen'); }
+                    else if (action === 'favorites') { showFavorites(); }
+                });
+            });
+
+            document.getElementById('start-reading-btn').addEventListener('click', function () {
+                closeAllScreens(); openScreen('quran-screen');
+                if (allSurahs.length === 0) fetchAllSurahs();
+            });
+
+            // Закрытие экранов
+            document.getElementById('quran-close-btn').addEventListener('click', closeAllScreens);
+            document.getElementById('reciters-close-btn').addEventListener('click', closeAllScreens);
+            document.getElementById('memorize-close-btn').addEventListener('click', closeAllScreens);
+            document.getElementById('hadith40-close-btn').addEventListener('click', closeAllScreens);
+            document.getElementById('progress-close-btn').addEventListener('click', closeAllScreens);
+            document.getElementById('profile-close-btn').addEventListener('click', closeAllScreens);
+
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAllScreens(); });
+
+            // Инициализация статистики
+            updateStats();
+
+        })();
+    </script>
+</body>
+</html>
